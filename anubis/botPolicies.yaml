@@ -18,7 +18,7 @@ bots:
   # Allow messenger link-preview fetchers
   - import: (data)/meta/messengers-preview.yaml
 
-  #Allow standard infrastructure routes (.well-known, favicon, robots.txt, sitemap.xml)
+  # Allow standard infrastructure routes (.well-known, favicon, robots.txt, sitemap.xml)
   - import: (data)/common/keep-internet-working.yaml
   - name: davispedia-sitemaps
     path_regex: ^/sitemap/.*$
@@ -26,8 +26,6 @@ bots:
   - name: davispedia-branding-icons
     path_regex: ^/images/(?:chu-icon\.png|favicon-2\.ico)$
     action: ALLOW
-
-
 
   # Add extra weight to uncached, CPU-expensive MediaWiki scraper traps
   - name: mediawiki-expensive-queries
