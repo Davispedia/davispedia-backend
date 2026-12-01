@@ -20,7 +20,8 @@ cleanup() {
   fi
   docker rm -f "$ANUBIS_CONTAINER" "$MW_CONTAINER" >/dev/null 2>&1 || true
   docker network rm "$NETWORK" >/dev/null 2>&1 || true
-  rm -rf "$DATA_DIR"
+  docker run --rm -v "$DATA_DIR:/cleanup" --entrypoint sh "$IMAGE" -c 'rm -rf /cleanup/*' >/dev/null 2>&1 || true
+  rm -rf "$DATA_DIR" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
@@ -148,7 +149,7 @@ node -e '
   console.log("    OK: Cowlender /rest.php/cowlender/v1/meta (" + meta.categories.length + " categories)");
 ' "$COWLENDER_META"
 
-COWLENDER_EVENTS="$(curl -fsS "http://localhost:8080/rest.php/cowlender/v1/events?from=2026-09-01&to=2026-09-30")"
+COWLENDER_EVENTS="$(curl -fsS "http://localhost:8080/rest.php/cowlender/v1/events?start=2026-09-01&end=2026-09-30")"
 node -e '
   const payload = JSON.parse(process.argv[1]);
   if (!Array.isArray(payload.events)) {
