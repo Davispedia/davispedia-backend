@@ -13,8 +13,9 @@ RUN git checkout "${FRONTEND_REF}" \
 
 FROM mediawiki:1.46
 
+# hadolint ignore=DL3008
 RUN apt-get update && apt-get upgrade -y \
-    && apt-get install -y cron \
+    && apt-get install -y --no-install-recommends cron \
     && rm -rf /var/lib/apt/lists/* \
     && a2enmod remoteip \
     && printf 'RemoteIPHeader CF-Connecting-IP\nRemoteIPInternalProxy 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.1 ::1\n' > /etc/apache2/conf-available/remoteip.conf \
