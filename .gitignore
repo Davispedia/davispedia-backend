@@ -3,4 +3,4 @@ cache/
 images/
 dbdata/
 LocalSettings.php
-sqlite
+/sqlite/
