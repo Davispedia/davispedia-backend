@@ -81,7 +81,9 @@ for (const phpFile of fs.readdirSync(path.join(extensionRoot, 'includes'), { rec
   if (!phpFile.endsWith('.php')) {
     continue;
   }
-  const contents = fs.readFileSync(path.join(extensionRoot, 'includes', phpFile), 'utf8');
+  const contents = fs
+    .readFileSync(path.join(extensionRoot, 'includes', phpFile), 'utf8')
+    .replaceAll('\r\n', '\n');
   if (!contents.startsWith('<?php\n\ndeclare( strict_types=1 );')) {
     fail(`${path.join('includes', phpFile)} does not enable strict types.`);
   }

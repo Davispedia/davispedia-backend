@@ -340,9 +340,9 @@ final class EventStore {
 			throw new RuntimeException( 'Cowlender could not serialize an event revision.', 0, $exception );
 		}
 
-		$db->insert(
-			'cowlender_event_revision',
-			[
+		$db->newInsertQueryBuilder()
+			->insertInto( 'cowlender_event_revision' )
+			->row( [
 				'cwr_event_id' => $event['id'],
 				'cwr_event_version' => $event['version'],
 				'cwr_action' => $action,
@@ -350,9 +350,9 @@ final class EventStore {
 				'cwr_actor_name' => $actor->getName(),
 				'cwr_changed_at' => gmdate( 'YmdHis' ),
 				'cwr_snapshot' => $snapshot,
-			],
-			__METHOD__
-		);
+			] )
+			->caller( __METHOD__ )
+			->execute();
 	}
 
 	private function eventFieldsToRow( array $event ): array {

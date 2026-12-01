@@ -1,0 +1,241 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Extensions & Configs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: none
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: PHP syntax check (extensions & LocalSettings templates)
+        run: |
+          set -euo pipefail
+          find extensions -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+          php -l LocalSettings.php.example
+          php -l LocalSettings.prod.example
+
+      - name: Validate backend extensions metadata
+        run: |
+          node scripts/check-extensions.mjs
+          node scripts/check-cowlender.mjs
+
+      - name: Shell script syntax check
+        run: |
+          set -euo pipefail
+          find scripts -type f -name '*.sh' -print0 | xargs -0 -n1 bash -n
+
+      - name: Validate Docker Compose & YAML configs
+        run: |
+          set -euo pipefail
+          docker compose -f compose.yml config --quiet
+          docker compose -f compose.prod.yml config --quiet
+          python3 - <<'PY'
+          import glob, yaml
+          for path in ["anubis/botPolicies.yaml", *glob.glob(".github/workflows/*.yml")]:
+              with open(path, encoding="utf-8") as fh:
+                  yaml.safe_load(fh)
+          PY
+
+  secret-scan:
+    name: Secret Scan (TruffleHog)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: TruffleHog OSS
+        uses: trufflesecurity/trufflehog@main
+        with:
+          extra_args: --debug
+
+  build-and-smoke-test:
+    name: Build Image & Smoke Test Site
+    runs-on: ubuntu-latest
+    needs: validate
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build production Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: davispedia-backend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run MediaWiki, extensions, and Anubis smoke tests
+        run: bash scripts/ci-smoke-test.sh davispedia-backend:ci
+
+  lint-and-static-analysis:
+    name: Lint & Static Analysis (Advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Lint Dockerfile (Hadolint)
+        uses: hadolint/hadolint-action@v3.5.0
+        continue-on-error: true
+        with:
+          dockerfile: Dockerfile
+
+      - name: Lint shell scripts (ShellCheck)
+        continue-on-error: true
+        run: |
+          find scripts -type f -name '*.sh' -print0 | xargs -0 shellcheck
+
+      - name: Lint YAML files (yamllint)
+        continue-on-error: true
+        run: |
+          pip install --quiet yamllint
+          yamllint -d "{extends: relaxed, rules: {line-length: {max: 140}}}" \
+            anubis/botPolicies.yaml compose.yml compose.prod.yml .github/workflows/
+
+      - name: PHP static analysis (PHPStan against MediaWiki 1.46 core)
+        continue-on-error: true
+        run: |
+          cat > /tmp/phpstan.neon <<'EOF'
+          parameters:
+            level: 5
+            paths:
+              - /work/extensions/Cowlender/includes
+              - /work/extensions/PictureOfTheDay/includes
+              - /work/extensions/TempUserWords/includes
+            scanDirectories:
+              - /var/www/html/includes
+              - /var/www/html/vendor
+              - /work/extensions
+          EOF
+          docker run --rm \
+            -v "$PWD/extensions:/work/extensions:ro" \
+            -v "/tmp/phpstan.neon:/tmp/phpstan.neon:ro" \
+            --entrypoint sh mediawiki:1.46 -c '
+              curl -fsSL https://github.com/phpstan/phpstan/releases/latest/download/phpstan.phar -o /tmp/phpstan.phar
+              php -d memory_limit=1G /tmp/phpstan.phar analyse -c /tmp/phpstan.neon --no-progress
+            '
+
+      - name: Set up PHP 8.3 (for MediaWiki PHPCS)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring
+          coverage: none
+          tools: composer
+
+      - name: PHP style check (MediaWiki CodeSniffer)
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/mw-phpcs
+          printf '{}' > /tmp/mw-phpcs/composer.json
+          composer --working-dir=/tmp/mw-phpcs config --no-plugins \
+            allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+          composer --working-dir=/tmp/mw-phpcs --no-interaction --no-progress \
+            require mediawiki/mediawiki-codesniffer
+          /tmp/mw-phpcs/vendor/bin/phpcs --standard=MediaWiki -s extensions/
+
+  security-scan:
+    name: OS & Container Security Scan (Trivy)
+    runs-on: ubuntu-latest
+    needs: build-and-smoke-test
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Load cached production Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: davispedia-backend:ci
+          cache-from: type=gha
+
+      - name: Scan OS & library vulnerabilities (Trivy table)
+        uses: aquasecurity/trivy-action@v0.36.0
+        continue-on-error: true
+        with:
+          scan-type: 'image'
+          image-ref: 'davispedia-backend:ci'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'HIGH,CRITICAL'
+
+      - name: Generate SARIF vulnerability report
+        uses: aquasecurity/trivy-action@v0.36.0
+        continue-on-error: true
+        with:
+          scan-type: 'image'
+          image-ref: 'davispedia-backend:ci'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'HIGH,CRITICAL'
+
+      - name: Upload Trivy SARIF report to GitHub Security
+        uses: github/codeql-action/upload-sarif@v3
+        continue-on-error: true
+        if: always() && hashFiles('trivy-results.sarif') != ''
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+      - name: Scan Dockerfile & Compose misconfigurations (Trivy config)
+        uses: aquasecurity/trivy-action@v0.36.0
+        continue-on-error: true
+        with:
+          scan-type: 'config'
+          scan-ref: '.'
+          format: 'table'
+          exit-code: '1'
+          severity: 'HIGH,CRITICAL'
