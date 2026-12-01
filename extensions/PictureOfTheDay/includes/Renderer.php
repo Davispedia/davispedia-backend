@@ -611,7 +611,6 @@ final class Renderer {
         $parserTitle = $parser->getTitle();
 
         return $queueTitle !== null
-            && $parserTitle !== null
             && $queueTitle->getPrefixedDBkey() === $parserTitle->getPrefixedDBkey();
     }
 
