@@ -15,7 +15,10 @@ FROM mediawiki:1.46
 
 RUN apt-get update && apt-get upgrade -y \
     && apt-get install -y cron \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && a2enmod remoteip \
+    && printf 'RemoteIPHeader CF-Connecting-IP\nRemoteIPInternalProxy 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.1 ::1\n' > /etc/apache2/conf-available/remoteip.conf \
+    && a2enconf remoteip
 
 COPY --from=frontend-builder --chown=www-data:www-data \
     /frontend/extension.json \

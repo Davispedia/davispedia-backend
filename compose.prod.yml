@@ -1,5 +1,5 @@
 services:
-  mediawiki:
+  mediawiki-origin:
     image: ghcr.io/davispedia/davispedia-backend:latest
     restart: always
     depends_on:
@@ -10,6 +10,34 @@ services:
       - ./LocalSettings.php:/var/www/html/LocalSettings.php:ro
     networks:
       - davispedia
+
+  anubis:
+    image: ghcr.io/techarohq/anubis:v1.28.2
+    restart: unless-stopped
+    depends_on:
+      - mediawiki-origin
+    sysctls:
+      - net.ipv4.ip_unprivileged_port_start=80
+    environment:
+      - BIND=:80
+      - TARGET=http://mediawiki-origin:80
+      - POLICY_FNAME=/data/cfg/botPolicies.yaml
+      - CUSTOM_REAL_IP_HEADER=CF-Connecting-IP
+      - COOKIE_SECURE=true
+      - COOKIE_SAME_SITE=Lax
+      - COOKIE_PARTITIONED=false
+      - OG_PASSTHROUGH=true
+      - REDIRECT_DOMAINS=davispedia.org,www.davispedia.org
+      - WEBMASTER_EMAIL=info@davispedia.org
+      - ED25519_PRIVATE_KEY_HEX=${ANUBIS_ED25519_PRIVATE_KEY_HEX:-}
+    volumes:
+      - ./anubis/botPolicies.yaml:/data/cfg/botPolicies.yaml:ro
+    networks:
+      davispedia:
+        # Expose Anubis under the `mediawiki` hostname so cloudflare-tunnel
+        # routes traffic through Anubis without changing the Cloudflare Tunnel config.
+        aliases:
+          - mediawiki
 
   db:
     image: docker.io/library/mariadb:11
@@ -38,7 +66,7 @@ services:
       - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
     command: tunnel --no-autoupdate run
     depends_on:
-      - mediawiki
+      - anubis
     networks:
       - davispedia
 

@@ -164,10 +164,11 @@ wfLoadExtension( 'PictureOfTheDay' );
 # Site Access Permissions
 $wgGroupPermissions['*']['read'] = true;
 $wgGroupPermissions['*']['createaccount'] = false;
+$wgGroupPermissions['*']['autocreateaccount'] = true;
 
-# Disable editing for anonymous users and standard registered users
-$wgGroupPermissions['*']['edit'] = false;
-$wgGroupPermissions['user']['edit'] = false;
+# Enable public editing (anonymous editors receive temporary accounts)
+$wgGroupPermissions['*']['edit'] = true;
+$wgGroupPermissions['user']['edit'] = true;
 
 # Ensure administrators (sysop) retain the edit right
 $wgGroupPermissions['sysop']['edit'] = true;

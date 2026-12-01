@@ -1,0 +1,114 @@
+# Anubis bot policy for Davispedia (MediaWiki 1.46)
+# Docs: https://anubis.techaro.lol/docs/admin/policies
+
+bots:
+  # Deny known pathological scrapers, headless browsers, and cloud-hosted bot farms
+  - import: (data)/bots/_deny-pathological.yaml
+  - import: (data)/bots/aggressive-brazilian-scrapers.yaml
+  - import: (data)/common/domain-fronting.yaml
+
+  # AI/LLM training and search scrapers
+  - import: (data)/meta/ai-block-aggressive.yaml
+  - import: (data)/crawlers/xai.yaml
+  - import: (data)/clients/x-firefox-ai.yaml
+
+  # Allow verified search engine crawlers (IP-verified Google, Bing, Apple, DDG, Archive, etc.)
+  - import: (data)/crawlers/_allow-good.yaml
+
+  # Allow messenger link-preview fetchers
+  - import: (data)/meta/messengers-preview.yaml
+
+  #Allow standard infrastructure routes (.well-known, favicon, robots.txt, sitemap.xml)
+  - import: (data)/common/keep-internet-working.yaml
+  - name: davispedia-sitemaps
+    path_regex: ^/sitemap/.*$
+    action: ALLOW
+  - name: davispedia-branding-icons
+    path_regex: ^/images/(?:chu-icon\.png|favicon-2\.ico)$
+    action: ALLOW
+
+
+
+  # Add extra weight to uncached, CPU-expensive MediaWiki scraper traps
+  - name: mediawiki-expensive-queries
+    action: WEIGH
+    expression:
+      any:
+        - '"diff" in query'
+        - '"oldid" in query'
+        - '"action" in query && query["action"] in ["history", "raw", "info", "edit", "submit"]'
+        - path.startsWith("/wiki/Special:RecentChanges")
+        - path.startsWith("/wiki/Special:WhatLinksHere")
+        - path.startsWith("/wiki/Special:Search")
+        - path.startsWith("/wiki/Special:Contributions")
+        - path.startsWith("/wiki/Special:AllPages")
+        - path.startsWith("/index.php/Special:RecentChanges")
+        - path.startsWith("/index.php/Special:WhatLinksHere")
+        - path.startsWith("/index.php/Special:Search")
+        - path.startsWith("/index.php/Special:Contributions")
+        - path.startsWith("/index.php/Special:AllPages")
+    weight:
+      adjust: 10
+
+  - name: default-challenge
+    path_regex: .*
+    action: WEIGH
+    weight:
+      adjust: 10
+
+dnsbl: false
+
+honeypot:
+  enabled: true
+  implementation: naive
+
+openGraph:
+  enabled: true
+  considerHost: false
+  ttl: 24h
+
+status_codes:
+  CHALLENGE: 200
+  DENY: 200
+
+store:
+  backend: memory
+  parameters: {}
+
+thresholds:
+  - name: minimal-suspicion
+    expression: weight <= 0
+    action: ALLOW
+  - name: mild-suspicion
+    expression:
+      all:
+        - weight > 0
+        - weight < 10
+    action: CHALLENGE
+    challenge:
+      algorithm: metarefresh
+      difficulty: 1
+  - name: standard-proof-of-work
+    expression:
+      all:
+        - weight >= 10
+        - weight < 20
+    action: CHALLENGE
+    challenge:
+      algorithm: fast
+      difficulty: 4
+  - name: heavy-proof-of-work
+    expression:
+      all:
+        - weight >= 20
+        - weight < 30
+    action: CHALLENGE
+    challenge:
+      algorithm: fast
+      difficulty: 5
+  - name: extreme-suspicion
+    expression: weight >= 30
+    action: CHALLENGE
+    challenge:
+      algorithm: fast
+      difficulty: 6
