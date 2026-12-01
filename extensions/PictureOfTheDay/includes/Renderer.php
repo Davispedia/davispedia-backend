@@ -8,9 +8,9 @@ use DateTimeImmutable;
 use DateTimeZone;
 use MediaWiki\Context\RequestContext;
 use MediaWiki\Html\Html;
+use MediaWiki\Parser\Parser;
+use MediaWiki\Parser\PPFrame;
 use MediaWiki\Title\Title;
-use Parser;
-use PPFrame;
 use Throwable;
 
 final class Renderer {

@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\PictureOfTheDay;
 
-use Parser;
+use MediaWiki\Parser\Parser;
 
 final class Hooks {
 

@@ -4,9 +4,9 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Extension\Cowlender\Domain;
 
-use Config;
 use DateTimeImmutable;
 use DateTimeZone;
+use MediaWiki\Config\Config;
 use Throwable;
 
 /**

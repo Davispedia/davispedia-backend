@@ -49,14 +49,7 @@ abstract class AbstractCowlenderHandler extends Handler {
 			);
 		}
 
-		$requestBody = $this->getRequest()->getBody();
-		if ( is_object( $requestBody ) && method_exists( $requestBody, 'getContents' ) ) {
-			$rawBody = $requestBody->getContents();
-		} elseif ( is_resource( $requestBody ) ) {
-			$rawBody = stream_get_contents( $requestBody );
-		} else {
-			$rawBody = (string)$requestBody;
-		}
+		$rawBody = $this->getRequest()->getBody()->getContents();
 
 		if ( strlen( $rawBody ) > self::MAX_REQUEST_BYTES ) {
 			throw new CowlenderException(
