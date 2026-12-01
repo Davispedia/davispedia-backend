@@ -169,11 +169,12 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p /tmp/mw-phpcs
+          printf '{}' > /tmp/mw-phpcs/composer.json
+          composer --working-dir=/tmp/mw-phpcs config --no-plugins \
+            allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
           composer --working-dir=/tmp/mw-phpcs --no-interaction --no-progress \
             require mediawiki/mediawiki-codesniffer
-          /tmp/mw-phpcs/vendor/bin/phpcs \
-            --standard=/tmp/mw-phpcs/vendor/mediawiki/mediawiki-codesniffer/MediaWiki \
-            -s extensions/
+          /tmp/mw-phpcs/vendor/bin/phpcs --standard=MediaWiki -s extensions/
 
   security-scan:
     name: OS & Container Security Scan (Trivy)
