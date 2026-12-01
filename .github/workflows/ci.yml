@@ -58,7 +58,12 @@ jobs:
           set -euo pipefail
           docker compose -f compose.yml config --quiet
           docker compose -f compose.prod.yml config --quiet
-          python3 -c "import yaml, glob; [yaml.safe_load(open(f, encoding='utf-8')) for f in ['anubis/botPolicies.yaml', *glob.glob('.github/workflows/*.yml')]]"
+          python3 - <<'PY'
+          import glob, yaml
+          for path in ["anubis/botPolicies.yaml", *glob.glob(".github/workflows/*.yml")]:
+              with open(path, encoding="utf-8") as fh:
+                  yaml.safe_load(fh)
+          PY
 
   secret-scan:
     name: Secret Scan (TruffleHog)
@@ -152,18 +157,23 @@ jobs:
               php -d memory_limit=1G /tmp/phpstan.phar analyse -c /tmp/phpstan.neon --no-progress
             '
 
-      - name: Set up PHP 8.3 (for PHPCS)
+      - name: Set up PHP 8.3 (for MediaWiki PHPCS)
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
+          extensions: mbstring
           coverage: none
-          tools: none
+          tools: composer
 
-      - name: PHP style check (PHP_CodeSniffer PSR-12)
+      - name: PHP style check (MediaWiki CodeSniffer)
         continue-on-error: true
         run: |
-          curl -fsSL https://github.com/PHPCSStandards/PHP_CodeSniffer/releases/latest/download/phpcs.phar -o /tmp/phpcs.phar
-          php /tmp/phpcs.phar --standard=PSR12 extensions/
+          mkdir -p /tmp/mw-phpcs
+          composer --working-dir=/tmp/mw-phpcs --no-interaction --no-progress \
+            require mediawiki/mediawiki-codesniffer
+          /tmp/mw-phpcs/vendor/bin/phpcs \
+            --standard=/tmp/mw-phpcs/vendor/mediawiki/mediawiki-codesniffer/MediaWiki \
+            -s extensions/
 
   security-scan:
     name: OS & Container Security Scan (Trivy)
