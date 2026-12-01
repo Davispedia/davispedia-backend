@@ -29,8 +29,15 @@ bots:
   # Allow verified search engine crawlers (IP-verified Google, Bing, Apple, DDG, Archive, etc.)
   - import: (data)/crawlers/_allow-good.yaml
 
-  # Allow messenger link-preview fetchers
-  - import: (data)/meta/messengers-preview.yaml
+  # Allow Discord link previews on clean article paths only
+  - name: discord-link-preview
+    action: ALLOW
+    expression:
+      all:
+        - 'method in ["GET", "HEAD"]'
+        - 'userAgent.contains("Discordbot/")'
+        - 'size(query) == 0'
+        - 'path == "/" || (path.startsWith("/wiki/") && !path.startsWith("/wiki/Special:"))'
 
   # Allow standard infrastructure routes (.well-known, favicon, robots.txt, sitemap.xml)
   - import: (data)/common/keep-internet-working.yaml
@@ -57,7 +64,7 @@ honeypot:
   implementation: naive
 
 openGraph:
-  enabled: true
+  enabled: false
   considerHost: false
   ttl: 24h
 

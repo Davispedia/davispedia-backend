@@ -89,5 +89,8 @@ jobs:
             echo "Deploying containers..."
             docker compose -f compose.prod.yml up -d --pull never --remove-orphans
 
+            echo "Restarting application services to pick up bind-mounted config changes..."
+            docker compose -f compose.prod.yml restart mediawiki-origin anubis
+
             echo "Deployment status:"
             docker compose -f compose.prod.yml ps

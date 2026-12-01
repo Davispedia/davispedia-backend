@@ -60,7 +60,7 @@ jobs:
           docker compose -f compose.prod.yml config --quiet
           python3 - <<'PY'
           import glob, yaml
-          for path in ["anubis/botPolicies.yaml", *glob.glob(".github/workflows/*.yml")]:
+          for path in ["anubis/botPolicies.yaml", ".github/dependabot.yml", *glob.glob(".github/workflows/*.yml")]:
               with open(path, encoding="utf-8") as fh:
                   yaml.safe_load(fh)
           PY
@@ -132,7 +132,7 @@ jobs:
         run: |
           pip install --quiet yamllint
           yamllint -d "{extends: relaxed, rules: {line-length: {max: 140}}}" \
-            anubis/botPolicies.yaml compose.yml compose.prod.yml .github/workflows/
+            anubis/botPolicies.yaml compose.yml compose.prod.yml .github/dependabot.yml .github/workflows/
 
       - name: PHP static analysis (PHPStan against MediaWiki 1.46 core)
         continue-on-error: true
@@ -224,7 +224,7 @@ jobs:
           severity: 'HIGH,CRITICAL'
 
       - name: Upload Trivy SARIF report to GitHub Security
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         continue-on-error: true
         if: always() && hashFiles('trivy-results.sarif') != ''
         with:
