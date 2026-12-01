@@ -29,16 +29,31 @@ Apply MediaWiki and Cowlender database updates:
 docker compose exec mediawiki php maintenance/run.php update --quick
 ```
 
-The local site is available at <http://localhost:8080>. Useful checks are:
+The local site is available at <http://localhost:8080> (fronted by Anubis using
+[anubis/botPolicies.yaml](anubis/botPolicies.yaml)). Useful checks are:
 
 - Cowlender page: <http://localhost:8080/index.php/Special:Cowlender>
 - Cowlender metadata API: <http://localhost:8080/rest.php/cowlender/v1/meta>
 
-You can also check the API from a terminal:
+You can also check the API directly from inside the MediaWiki container (bypassing Anubis):
 
 ```sh
-curl http://localhost:8080/rest.php/cowlender/v1/meta
+docker compose exec mediawiki curl -s http://localhost/rest.php/cowlender/v1/meta
 ```
+
+## Anti-scraping (Anubis)
+
+Both local (`compose.yml`) and production (`compose.prod.yml`) place
+[Anubis](https://github.com/TecharoHQ/anubis) in front of MediaWiki using
+[anubis/botPolicies.yaml](anubis/botPolicies.yaml).
+
+- In production (`compose.prod.yml`), the MediaWiki container is named `mediawiki-origin`,
+  and `anubis` holds the `mediawiki` network alias on port `80` so `cloudflare-tunnel`
+  routes all traffic through Anubis with no Cloudflare dashboard changes.
+  For maintenance commands in production, target `mediawiki-origin` (e.g.
+  `docker compose -f compose.prod.yml exec mediawiki-origin php maintenance/run.php update --quick`).
+- Set `ANUBIS_ED25519_PRIVATE_KEY_HEX` (`openssl rand -hex 32`) in production `.env`
+  so Anubis verification cookies persist across container restarts.
 
 The Compose file bind-mounts both extensions, so backend PHP changes are
 available after a browser refresh. After changing the frontend, rebuild its

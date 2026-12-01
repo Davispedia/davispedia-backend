@@ -1,9 +1,26 @@
 # this is for local development
 services:
+  anubis:
+    image: ghcr.io/techarohq/anubis:v1.28.2
+    depends_on:
+      - mediawiki
+    ports:
+      - "8080:8923"
+    environment:
+      - BIND=:8923
+      - TARGET=http://mediawiki:80
+      - POLICY_FNAME=/data/cfg/botPolicies.yaml
+      - USE_REMOTE_ADDRESS=true
+      - COOKIE_SECURE=false
+      - COOKIE_SAME_SITE=Lax
+      - COOKIE_PARTITIONED=false
+      - OG_PASSTHROUGH=true
+      - ED25519_PRIVATE_KEY_HEX=${ANUBIS_ED25519_PRIVATE_KEY_HEX:-}
+    volumes:
+      - ./anubis/botPolicies.yaml:/data/cfg/botPolicies.yaml:ro
+
   mediawiki:
     image: mediawiki:1.46
-    ports:
-      - "8080:80"
     volumes:
       # Mount your local settings
       - ./LocalSettings.php:/var/www/html/LocalSettings.php

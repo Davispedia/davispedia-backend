@@ -56,7 +56,7 @@ jobs:
           host: ${{ secrets.DO_TAILSCALE_IP }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
-          source: "compose.prod.yml,davispedia-backend.tar.gz"
+          source: "compose.prod.yml,anubis/botPolicies.yaml,davispedia-backend.tar.gz"
           target: ${{ secrets.DEPLOY_PATH }}
 
 
@@ -71,6 +71,9 @@ jobs:
 
             cd "${{ secrets.DEPLOY_PATH }}"
 
+            echo "Ensuring Anubis policy permissions..."
+            chmod -R a+rX anubis
+
             echo "Validating Compose configuration..."
             docker compose -f compose.prod.yml config --quiet
 
@@ -80,8 +83,11 @@ jobs:
             echo "Removing transferred image archive..."
             rm -f "${{ env.IMAGE_ARCHIVE }}"
 
+            echo "Pulling upstream container images..."
+            docker compose -f compose.prod.yml pull anubis db cloudflare-tunnel
+
             echo "Deploying containers..."
-            docker compose -f compose.prod.yml up -d --pull never
+            docker compose -f compose.prod.yml up -d --pull never --remove-orphans
 
             echo "Deployment status:"
             docker compose -f compose.prod.yml ps
