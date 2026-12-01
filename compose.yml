@@ -14,7 +14,7 @@ services:
       - COOKIE_SECURE=false
       - COOKIE_SAME_SITE=Lax
       - COOKIE_PARTITIONED=false
-      - OG_PASSTHROUGH=true
+      - OG_PASSTHROUGH=false
       - ED25519_PRIVATE_KEY_HEX=${ANUBIS_ED25519_PRIVATE_KEY_HEX:-}
     volumes:
       - ./anubis/botPolicies.yaml:/data/cfg/botPolicies.yaml:ro

@@ -26,7 +26,7 @@ services:
       - COOKIE_SECURE=true
       - COOKIE_SAME_SITE=Lax
       - COOKIE_PARTITIONED=false
-      - OG_PASSTHROUGH=true
+      - OG_PASSTHROUGH=false
       - REDIRECT_DOMAINS=davispedia.org,www.davispedia.org
       - WEBMASTER_EMAIL=info@davispedia.org
       - ED25519_PRIVATE_KEY_HEX=${ANUBIS_ED25519_PRIVATE_KEY_HEX:-}

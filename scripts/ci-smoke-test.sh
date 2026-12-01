@@ -196,7 +196,7 @@ docker run -d \
   -e COOKIE_SECURE=false \
   -e COOKIE_SAME_SITE=Lax \
   -e COOKIE_PARTITIONED=false \
-  -e OG_PASSTHROUGH=true \
+  -e OG_PASSTHROUGH=false \
   -v "$PWD/anubis/botPolicies.yaml:/data/cfg/botPolicies.yaml:ro" \
   "$ANUBIS_IMAGE" >/dev/null
 
