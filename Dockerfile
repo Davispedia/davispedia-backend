@@ -11,7 +11,7 @@ RUN git checkout "${FRONTEND_REF}" \
     && npm run build
 
 
-FROM mediawiki:1.46
+FROM mediawiki:1.47
 
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get upgrade -y \
