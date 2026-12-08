@@ -20,7 +20,7 @@ services:
       - ./anubis/botPolicies.yaml:/data/cfg/botPolicies.yaml:ro
 
   mediawiki:
-    image: mediawiki:1.46
+    image: mediawiki:1.47
     volumes:
       # Mount your local settings
       - ./LocalSettings.php:/var/www/html/LocalSettings.php
