@@ -1,4 +1,4 @@
-FROM node:24 AS frontend-builder
+FROM node:26 AS frontend-builder
 
 ARG FRONTEND_REF=main
 
