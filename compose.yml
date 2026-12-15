@@ -1,7 +1,7 @@
 # this is for local development
 services:
   anubis:
-    image: ghcr.io/techarohq/anubis:v1.28.2
+    image: ghcr.io/techarohq/anubis:v1.29.0
     depends_on:
       - mediawiki
     ports:

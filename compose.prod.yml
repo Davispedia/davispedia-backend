@@ -12,7 +12,7 @@ services:
       - davispedia
 
   anubis:
-    image: ghcr.io/techarohq/anubis:v1.28.2
+    image: ghcr.io/techarohq/anubis:v1.29.0
     restart: unless-stopped
     depends_on:
       - mediawiki-origin
